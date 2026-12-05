@@ -10,7 +10,7 @@ It does not replace the configured language model or install software on the hos
 - **Subsystem readiness:** one report checks the AI, speech, memory, automation, desktop integration, recovery, and HUD modules.
 - **Automation safety visibility:** a read-only plugin shows the pending confirmation title and a short list of reversible actions. It never confirms, cancels, runs, or undoes anything.
 - **Memory persistence:** long-term memory is written to a same-directory temporary file and atomically replaced, reducing the chance of a partial JSON store after an interrupted write.
-- **Voice playback:** playback state is lock-protected; UI callback failures are isolated so they cannot prevent playback cleanup.
+- **Voice playback:** playback state is lock-protected; UI callback failures are isolated so they cannot prevent playback cleanup. Regression tests cover callback and engine failures, and stop-state cleanup.
 - **Cross-platform tests:** targeted regression tests run on Windows and Ubuntu with Python 3.11.
 
 ## Run the checks
@@ -22,6 +22,7 @@ python -m unittest discover -s tests -p "test_system_*.py" -v
 python -m unittest discover -s tests -p "test_subsystem_health.py" -v
 python -m unittest discover -s tests -p "test_memory_atomic.py" -v
 python -m unittest discover -s tests -p "test_automation_safety_status.py" -v
+python -m unittest discover -s tests -p "test_tts_player.py" -v
 ```
 
 The GitHub Actions workflow runs these targeted checks on Windows and Ubuntu. They do not need real API keys or a live audio device.
