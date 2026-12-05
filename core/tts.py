@@ -445,7 +445,18 @@ class TTSPlayer:
 
     @property
     def is_playing(self) -> bool:
-        return self._playing
+        with self._lock:
+            return self._playing
+
+    @staticmethod
+    def _notify(callback: Optional[Callable], label: str) -> None:
+        if callback is None:
+            return
+        try:
+            callback()
+        except Exception as exc:
+            # A UI callback must never prevent audio playback or cleanup.
+            print(f"[TTS] {label} callback error: {type(exc).__name__}: {exc}")
 
     def speak(
         self,
@@ -454,27 +465,29 @@ class TTSPlayer:
         on_done:  Optional[Callable] = None,
     ) -> None:
         """Synthesise and play text. BLOCKING – call from a dedicated thread."""
+        with self._lock:
+            self._playing = True
         try:
-            with self._lock:
-                self._playing = True
-            if on_start:
-                on_start()
+            self._notify(on_start, "start")
             self._engine.speak(text)
         except Exception as e:
             print(f"[TTS] Error: {e}")
         finally:
             with self._lock:
                 self._playing = False
-            if on_done:
-                on_done()
+            self._notify(on_done, "completion")
 
     def stop(self) -> None:
         stop = getattr(self._engine, "stop", None)
-        if stop is not None:
-            stop()
-        sd.stop()
-        with self._lock:
-            self._playing = False
+        try:
+            if stop is not None:
+                stop()
+        finally:
+            try:
+                sd.stop()
+            finally:
+                with self._lock:
+                    self._playing = False
 
 
 # ---------------------------------------------------------------------------
