@@ -22,7 +22,8 @@ class DiagnosticsTests(unittest.TestCase):
     @patch.object(diagnostics.psutil, "cpu_percent", return_value=12.0)
     @patch.object(diagnostics.psutil, "cpu_count", return_value=8)
     def test_collects_read_only_health_snapshot(self, *_mocks):
-        report = diagnostics.collect_diagnostics()
+        with patch("core.subsystem_health.collect_subsystem_health", return_value={"checks": []}):
+            report = diagnostics.collect_diagnostics()
         self.assertEqual(report["overall"], "HEALTHY")
         labels = {item["label"] for item in report["checks"]}
         self.assertIn("Processor", labels)
@@ -44,7 +45,8 @@ class DiagnosticsTests(unittest.TestCase):
     @patch.object(diagnostics.psutil, "cpu_percent", return_value=20.0)
     @patch.object(diagnostics.psutil, "cpu_count", return_value=4)
     def test_flags_low_resources_without_mutating_system(self, *_mocks):
-        report = diagnostics.collect_diagnostics()
+        with patch("core.subsystem_health.collect_subsystem_health", return_value={"checks": []}):
+            report = diagnostics.collect_diagnostics()
         self.assertEqual(report["overall"], "ATTENTION")
         warnings = [item for item in report["checks"] if item["status"] == "WARN"]
         self.assertTrue(any(item["label"] == "System storage" for item in warnings))
