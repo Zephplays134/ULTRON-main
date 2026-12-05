@@ -50,7 +50,7 @@ def analyze_performance(snapshot: dict) -> dict:
         pressure_index = None
     else:
         pressure.sort(reverse=True)
-        pressure_index, primary, _ = pressure[0]
+        pressure_index, strongest, _ = pressure[0]
         critical = any(
             (name in ("CPU", "Memory") and value >= 95)
             or (name == "System drive" and value >= 99)
@@ -61,6 +61,7 @@ def analyze_performance(snapshot: dict) -> dict:
             "HIGH LOAD" if pressure_index >= 85
             else ("MODERATE LOAD" if pressure_index >= 65 else "NORMAL")
         )
+        primary = strongest if pressure_index >= 65 else None
 
         recommendations = []
         for level, name, _ in pressure:
@@ -91,10 +92,17 @@ def analyze_performance(snapshot: dict) -> dict:
 
 def format_performance_report(report: dict) -> str:
     """Format a concise HUD-ready report."""
+    primary = report.get("primary_bottleneck")
+    if primary:
+        source = primary
+    elif report.get("overall") == "LIMITED DATA":
+        source = "Not enough telemetry"
+    else:
+        source = "No significant bottleneck"
     lines = [
         "ULTRON PERFORMANCE CENTER",
         f"Status: {report.get('overall', 'UNKNOWN')}",
-        f"Primary pressure source: {report.get('primary_bottleneck') or 'Not enough telemetry'}",
+        f"Primary pressure source: {source}",
     ]
     pressure = report.get("pressure_index")
     lines.append(f"Pressure index: {pressure}/100" if pressure is not None else "Pressure index: unavailable")
