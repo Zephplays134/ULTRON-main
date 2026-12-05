@@ -1,7 +1,7 @@
 """
 core/ai_modes.py — the MarkVII 100 AI modes, named in one place.
 
-The five ways to put this assistant to work, each already built elsewhere in
+Every way to put this assistant to work, each already built elsewhere in
 the tree. This registry exists so the HUD, the readme and any future settings
 page quote the same names from the same place instead of each writing its own.
 """
@@ -51,6 +51,11 @@ MODES: tuple[AIMode, ...] = (
         "coder", "Coder mode",
         "The built-in coding agent: builds, runs and fixes whole projects from one request.",
         "actions/dev_agent.py, actions/code_helper.py",
+    ),
+    AIMode(
+        "briefing", "Briefing mode",
+        "One pass over what matters now — weather, machine status, routines due — compiled by the tool, narrated by the assistant.",
+        "actions/briefing.py",
     ),
 )
 

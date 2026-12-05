@@ -30,7 +30,8 @@ from PyQt6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
     QGraphicsScene, QGraphicsView, QGraphicsPixmapItem,
-    QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
+    QStackedWidget, QTextBrowser, QTextEdit, QVBoxLayout, QWidget,
+    QProgressBar, QSlider,
 )
 
 from gui.theme import (
@@ -498,6 +499,120 @@ class CustomizeOverlay(QWidget):
         user = self._user_input.text().strip()
         self.saved.emit(name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice)
         self.hide()
+
+
+class WhatsNewOverlay(QWidget):
+    """The Update Center: every readme 'New in ...' section, inside the app.
+
+    Version notes used to be something you learned about by visiting the
+    repo. This panel reads the same readme.md the repo shows, pulls out each
+    '# 🚀 New in' section newest first, and renders it here — so an upgrade
+    announces itself the first time the drawer opens.
+    """
+
+    _OW = 560
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setStyleSheet(f"""
+            WhatsNewOverlay {{
+                background: rgba(6, 4, 5, 245);
+                border: 1px solid {C.BORDER_B};
+                border-radius: 6px;
+            }}
+        """)
+        self.setFixedWidth(self._OW)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 16, 20, 16)
+        lay.setSpacing(6)
+
+        hdr = QLabel("⬆  WHAT'S NEW")
+        hdr.setFont(hud_font(12, QFont.Weight.Bold))
+        hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        lay.addWidget(hdr)
+        sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
+        sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
+        lay.addWidget(sep)
+
+        body = QTextBrowser()
+        body.setOpenExternalLinks(False)
+        body.setStyleSheet(f"""
+            QTextBrowser {{
+                background: transparent; color: {C.TEXT_MED};
+                border: none;
+            }}
+        """)
+        body.setHtml(self._sections_html())
+        lay.addWidget(body, 1)
+
+        close_btn = QPushButton("CLOSE")
+        close_btn.setFixedHeight(30)
+        close_btn.setFont(hud_font(9))
+        close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        close_btn.setStyleSheet(f"""
+            QPushButton {{
+                background: transparent; color: {C.TEXT_MED};
+                border: 1px solid {C.BORDER}; border-radius: 3px;
+            }}
+            QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
+        """)
+        close_btn.clicked.connect(self.hide)
+        lay.addWidget(close_btn)
+        self.adjustSize()
+
+    @staticmethod
+    def _readme_sections() -> list[tuple[str, str]]:
+        """(title, body) pairs from every '# 🚀 New in' section, newest first."""
+        path = Path(__file__).resolve().parent.parent / "readme.md"
+        try:
+            text = path.read_text(encoding="utf-8")
+        except Exception:
+            return []
+        sections: list[tuple[str, list[str]]] = []
+        current: tuple[str, list[str]] | None = None
+        for line in text.splitlines():
+            if line.startswith("# 🚀 New in"):
+                if current:
+                    sections.append(current)
+                current = (line[len("# 🚀 "):].strip(), [])
+            elif current is not None:
+                if line.startswith("# ") or line.strip() == "---":
+                    sections.append(current)
+                    current = None
+                else:
+                    current[1].append(line)
+        if current:
+            sections.append(current)
+        return [(title, "\n".join(body).strip()) for title, body in sections]
+
+    @classmethod
+    def _sections_html(cls) -> str:
+        """The sections as light HTML: bold sub-headings, bullets, no markdown."""
+        import html as _html
+        import re as _re
+        sections = cls._readme_sections()
+        if not sections:
+            return ("<p>No 'New in' sections found in readme.md — nothing to "
+                    "show yet.</p>")
+        parts = []
+        for title, body in sections:
+            text = _html.escape(body)
+            text = _re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+            text = text.replace("`", "")
+            text = _re.sub(r"^### (.*)$", r"<b>\1</b>", text, flags=_re.M)
+            text = _re.sub(r"^\| (.*) \|$", r"\1<br>", text, flags=_re.M)
+            text = _re.sub(r"^\| ", "• ", text, flags=_re.M)
+            text = _re.sub(r"<br>\| ", "<br>• ", text)
+            text = _re.sub(r"^\|[- ]+\|$", "", text, flags=_re.M)
+            text = _re.sub(r"^\* ", "• ", text, flags=_re.M)
+            text = _re.sub(r"^- ", "• ", text, flags=_re.M)
+            text = text.replace("\n\n", "<br><br>").replace("\n", "<br>")
+            parts.append(
+                f"<p><b style='color:{C.PRI}'>{_html.escape(title)}</b></p>{text}"
+            )
+        return "<hr>".join(parts)
 
 
 class PluginManagerOverlay(QWidget):

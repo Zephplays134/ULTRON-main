@@ -14,6 +14,24 @@ Its objective is simple:
 
 ---
 
+# 🚀 New in R3
+
+Three add-ons land on top of the R2 revamp:
+
+### Briefing Mode, the Seventh AI Mode
+
+`actions/briefing.py` compiles one pass over what matters right now — weather (wttr.in, free and keyless), the machine's own status, and the routines schedule — and hands the block to the assistant, which narrates it in its own voice. `core/ai_modes.py` registers it as the seventh mode; the table below is seven rows now.
+
+### The Update Center
+
+The SETUP drawer has a `⬆ WHAT'S NEW` button. It opens a panel that reads `readme.md`, pulls out every "🚀 New in" section (this one, R2, MarkVII 100) newest first, and renders them in the app — version notes stop being something you learn about by visiting the repo.
+
+### Incoming-Call Awareness
+
+The `phone_calls` tool grows an `incoming` action: it opens voice.google.com's calls page, where ringing, missed calls and voicemail show. Honest about the limits: Google Voice has no ring API, so in google_voice mode the page is the listener, not the assistant — the tool never claims to have heard a ring. In twilio mode it reports that incoming ringing is not wired.
+
+---
+
 # 🚀 New in the R2 Revamp
 
 R2 is the major revamp pass on top of MarkVII 100. Three things change:
@@ -34,7 +52,7 @@ Safety Mark 58's user-controlled bypass used to live only in `config/api_keys.js
 
 # 🚀 New in MarkVII 100
 
-### Six AI Modes, Named in One Place
+### Seven AI Modes, Named in One Place
 
 Every way to put ULTRON to work is now registered in `core/ai_modes.py`, so the HUD, this readme and any future settings page all quote the same names from the same place.
 
@@ -46,6 +64,7 @@ Every way to put ULTRON to work is now registered in `core/ai_modes.py`, so the 
 | Local & third-party model mode | Whisper, Ollama, LM Studio, llama.cpp, vLLM, or any OpenAI-protocol API — nothing leaves the machine. | `providers/` |
 | Multi-mode web search | Four search modes in one tool: news, research, price, compare. | `actions/web_search.py` |
 | Coder mode | The built-in coding agent: builds, runs and fixes whole projects from one request. | `actions/dev_agent.py`, `actions/code_helper.py` |
+| Briefing mode | One pass over what matters now — weather, machine status, routines due — compiled by the tool, narrated by the assistant. | `actions/briefing.py` |
 
 ### Safety Mark 58
 

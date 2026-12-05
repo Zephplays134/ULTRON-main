@@ -388,10 +388,40 @@ def phone_calls(parameters=None, player=None, speak=None, session_memory=None) -
     verb = str(params.get("action") or params.get("verb") or "").strip().lower()
     cfg = _read_phone_config()
 
-    if verb not in ("call", "text", "status"):
+    if verb not in ("call", "text", "status", "incoming"):
         return outcome.ask(
             "phone_calls",
-            "should I call someone, text someone, or check on a call I placed?",
+            "should I call someone, text someone, check on a call I placed, "
+            "or see what is ringing?",
+        )
+
+    if verb == "incoming":
+        # Incoming-call awareness. Google Voice has no ring API, so in
+        # google_voice mode the calls page IS the listener: the tool opens
+        # it and says exactly that, never that the assistant heard a ring.
+        if cfg["provider"] == "twilio":
+            return outcome.failed(
+                "phone_calls",
+                "twilio mode is outgoing only — incoming ringing is not wired in this mode",
+                line=_pretty(cfg["number"]),
+            )
+        url = "https://voice.google.com/u/0/calls"
+        if not webbrowser.open(url):
+            return outcome.failed(
+                "phone_calls",
+                "no default browser would open, so the Google Voice calls page never appeared",
+                line=_pretty(cfg["number"]),
+            )
+        return outcome.done(
+            "phone_calls",
+            verb="incoming",
+            provider="google_voice",
+            line=_pretty(cfg["number"]),
+            state=(
+                "the Google Voice calls page is open — ringing, missed calls and "
+                "voicemail show there. Google Voice has no ring API in this mode, "
+                "so the page is the listener, not the assistant"
+            ),
         )
 
     if cfg["provider"] == "twilio":
@@ -461,9 +491,12 @@ TOOL = {
         "number's thread and Enter pressed, so the answer may come back "
         "unverified — say exactly that rather than claiming delivery. "
         "action='status' with call_sid works in twilio mode only; in "
-        "google_voice mode the tool reports there is no status API. If the "
-        "tool says something is not set up, tell the user exactly what to "
-        "add."
+        "google_voice mode the tool reports there is no status API. "
+        "action='incoming' opens voice.google.com's calls page so the user "
+        "can see what is ringing, missed or in voicemail; Google Voice has "
+        "no ring API, so the page is the listener, not the assistant — "
+        "never claim the assistant heard a ring. If the tool says something "
+        "is not set up, tell the user exactly what to add."
     ),
     "parameters": {
         "type": "OBJECT",

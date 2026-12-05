@@ -1660,6 +1660,7 @@ class MainWindow(QMainWindow):
         _btn("🧠  MEMORY", self._open_memory_panel)
         _btn("🧩  PLUGINS", self._open_plugin_manager)
         _btn("⚙  PLUGIN SETTINGS", self._open_plugin_settings)
+        _btn("⬆  WHAT'S NEW", self._open_whats_new)
         # The button is built here with the rest of the drawer; the panel behind
         # it — and the whole providers package — is imported on the click. The
         # drawer used to stutter for a measured 2.104 seconds because a state
@@ -2870,6 +2871,22 @@ class MainWindow(QMainWindow):
         ov.show()
         ov.raise_()
         self._plugin_manager_overlay = ov   # keep a reference so it isn't GC'd
+
+    def _open_whats_new(self):
+        """The Update Center. Imported on the click, like the providers panel:
+        the drawer must never pay for what only a click uses."""
+        from gui.overlays import WhatsNewOverlay
+        cw = self.centralWidget()
+        ov = WhatsNewOverlay(parent=cw)
+        oh = min(560, cw.height() - 16)
+        ov.setGeometry(
+            (cw.width()  - ov.width()) // 2,
+            (cw.height() - oh) // 2,
+            ov.width(), oh,
+        )
+        ov.show()
+        ov.raise_()
+        self._whats_new_overlay = ov   # keep a reference so it isn't GC'd
 
     def _open_plugin_settings(self):
         sections = self.get_plugin_settings() if self.get_plugin_settings else []
