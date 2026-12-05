@@ -775,6 +775,12 @@ class UltronLive:
         self.ui.on_wake_manual   = self._ui_wake_manual   # () -> toggle awake/asleep
         self.ui.on_wake_install  = self._ui_wake_install  # () -> (ok, msg)
 
+        # UI control surface for the Safety Mark 58 bypass switch. UI-only
+        # by design: there is deliberately no tool in actions/ that reaches
+        # set_bypass().
+        self.ui.safety_get_state = self._safety_state          # () -> bool
+        self.ui.on_safety_toggle = self._ui_safety_toggle      # (enable: bool) -> str
+
     # ── Wake word: state machine ─────────────────────────────────────────────
 
     def _wake_state(self) -> dict:
@@ -836,6 +842,37 @@ class UltronLive:
                 self.sleep(reason="no speech for 2 minutes")
 
     # ── Wake word: UI callbacks (called from the Qt thread) ──────────────────
+
+    # ── Safety Mark 58: bypass switch (UI-only) ──────────────────────────────
+
+    def _safety_state(self) -> bool:
+        try:
+            from core import safety_mark_58 as _safety58
+            return bool(_safety58.bypass_enabled())
+        except Exception:
+            return False
+
+    def _ui_safety_toggle(self, enable: bool) -> str:
+        """Switch Safety Mark 58's bypass from the drawer. The tool layer
+        has no path here on purpose: only the user, through the GUI, may."""
+        try:
+            from core import safety_mark_58 as _safety58
+        except Exception:
+            return "unavailable"
+        enable = bool(enable)
+        _safety58.set_bypass(enable, reason="controls drawer switch")
+        try:
+            from memory.config_manager import save_safety_bypass
+            save_safety_bypass(enable)
+        except Exception as e:
+            print(f"[safety-58] config sync failed: {type(e).__name__}")
+        if enable:
+            self.ui.write_log("SYS: Safety Mark 58 bypass ON — irreversible "
+                              "actions skip the confirmation gate (still audited).")
+            return "on"
+        self.ui.write_log("SYS: Safety Mark 58 bypass OFF — irreversible actions "
+                          "wait at the confirmation gate for your yes.")
+        return "off"
 
     def _ui_wake_toggle(self, enable: bool) -> str:
         """Enable/disable wake word from the settings UI. Returns a status token:

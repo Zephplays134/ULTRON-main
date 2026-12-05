@@ -157,6 +157,8 @@ class MainWindow(QMainWindow):
         self.on_push_to_talk   = None   # callable: (enable: bool) -> str scope
         self.ptt_hold          = None   # callable: (held: bool) -> None — windowed chord
         self.wake_get_state    = None   # callable: () -> dict {enabled, awake, ready}
+        self.safety_get_state  = None   # callable: () -> bool — Safety Mark 58 bypass state
+        self.on_safety_toggle  = None   # callable: (enable: bool) -> str — drawer switch
         self._muted            = False
         self._current_file: str | None = None
         self._remote_overlay: RemoteKeyOverlay | None = None
@@ -1702,6 +1704,14 @@ class MainWindow(QMainWindow):
         self._wake_btn.setStyleSheet(self._BTN_DIM)
         self._wake_sleep_btn.hide()
 
+        # Safety Mark 58's bypass switch: the user flips it here, never the
+        # model — there is deliberately no tool in actions/ that reaches
+        # set_bypass().
+        self._safety_btn = _row(QPushButton())
+        self._safety_btn.clicked.connect(self._toggle_safety_bypass)
+        self._safety_btn.setText("🛡  SAFETY BYPASS")
+        self._safety_btn.setStyleSheet(self._BTN_DIM)
+
         self._ptt_btn = _row(QPushButton())
         self._ptt_btn.clicked.connect(self._toggle_ptt)
         self._refresh_talk_btns()
@@ -1744,6 +1754,7 @@ class MainWindow(QMainWindow):
         if checked:
             self._close_setup()
             self._refresh_wake_btns()   # cheap now: the state was warmed at boot
+            self._refresh_safety_btn()
             self._position_ctrl_drawer()
             self._ctrl_drawer.show()
             self._ctrl_drawer.raise_()
@@ -2470,6 +2481,35 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
         return {"ready": ready, "enabled": enabled, "awake": True}
+
+    def _toggle_safety_bypass(self):
+        """Flip Safety Mark 58's bypass from the drawer. The callback lives
+        in main.py so the GUI never touches the safety layer directly."""
+        if not (self.on_safety_toggle and self.safety_get_state):
+            self._log.append_log("SYS: Safety bypass switch not wired yet.")
+            return
+        enable = not bool(self.safety_get_state())
+        try:
+            self.on_safety_toggle(enable)
+        except Exception as e:
+            self._log.append_log(
+                f"SYS: Safety bypass switch failed: {type(e).__name__}: {e}")
+        self._refresh_safety_btn()
+
+    def _refresh_safety_btn(self):
+        """Repaint the Safety Mark 58 row from the live bypass state."""
+        if not hasattr(self, "_safety_btn"):
+            return
+        on = bool(self.safety_get_state()) if self.safety_get_state else False
+        self._safety_btn.setText("🛡  SAFETY BYPASS: ON" if on
+                                else "🛡  SAFETY BYPASS: OFF")
+        self._safety_btn.setStyleSheet(btn_css("on" if on else "off"))
+        self._safety_btn.setToolTip(
+            "Safety Mark 58 bypass is on: irreversible actions skip the "
+            "confirmation gate. Every one is still written to the audit "
+            "log. You flip it here; the assistant never can." if on else
+            "Safety Mark 58 bypass is off: irreversible actions wait at "
+            "the confirmation gate for your yes.")
 
     def _refresh_wake_btns(self):
         if not hasattr(self, '_wake_btn'):

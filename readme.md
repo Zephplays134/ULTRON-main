@@ -14,6 +14,24 @@ Its objective is simple:
 
 ---
 
+# 🚀 New in the R2 Revamp
+
+R2 is the major revamp pass on top of MarkVII 100. Three things change:
+
+### Clipboard Intelligence, as a Real Tool
+
+The HUD panel that reacts to copied text was already there; now the assistant can reach the clipboard itself. `actions/clipboard.py` adds a `clipboard` tool with three verbs: `read` returns what the user last copied, and the assistant does the smart part in its own reply (summarize, translate, explain, correct); `copy` puts text on the clipboard exactly as given; `clear` empties it. The division of labor is deliberate: the tool is mechanical, the model is smart.
+
+### The Safety Bypass Switch, in the Drawer
+
+Safety Mark 58's user-controlled bypass used to live only in `config/api_keys.json`. It now has a `🛡 SAFETY BYPASS` row in the HUD's controls drawer, wired to the same state: flip it on and irreversible actions skip the confirmation gate (every one still written to `data/safety_audit.jsonl`, marked), flip it off and the gate asks again. The tool layer still has no path to `set_bypass()` — the switch belongs to the person in the chair, never the model. Turning it from the drawer also syncs `"safety_bypass"` back into `config/api_keys.json`, so a restart keeps where you left it.
+
+### Version
+
+`gui/theme.py` reads MARK VII 100 R2, and the HUD's protocol line shows R2.
+
+---
+
 # 🚀 New in MarkVII 100
 
 ### Six AI Modes, Named in One Place
@@ -187,6 +205,8 @@ ULTRON integrates with the operating system to perform practical computer operat
 - Process information from supported file formats.
 
 ### Clipboard Intelligence
+The `clipboard` tool (`actions/clipboard.py`, new in R2) makes the same intelligence available to the assistant itself: it reads what you copied, then summarizes, translates, explains or corrects it in its own reply.
+
 ULTRON can recognize copied text and provide contextual operations such as:
 
 - Translation.

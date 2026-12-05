@@ -208,6 +208,22 @@ class UltronUI:
     def wake_get_state(self, cb):
         self._win.wake_get_state = cb
 
+    @property
+    def safety_get_state(self):
+        return self._win.safety_get_state
+
+    @safety_get_state.setter
+    def safety_get_state(self, cb):
+        self._win.safety_get_state = cb
+
+    @property
+    def on_safety_toggle(self):
+        return self._win.on_safety_toggle
+
+    @on_safety_toggle.setter
+    def on_safety_toggle(self, cb):
+        self._win.on_safety_toggle = cb
+
     def set_audio_level(self, level: float) -> None:
         """Thread-safe: feed a 0.0–1.0 live audio level to the HUD waveform.
         Called from the audio threads; a plain float store is atomic under the
