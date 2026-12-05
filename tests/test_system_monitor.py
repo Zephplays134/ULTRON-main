@@ -1,4 +1,4 @@
-"""Read-only telemetry tests. Run: python -m unittest tests.test_system_monitor -v."""
+"""Read-only telemetry tests. Run: python -m unittest discover -s tests -p test_system_monitor.py -v."""
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -38,8 +38,8 @@ class SystemStatusTests(unittest.TestCase):
         self.assertEqual(status["process_count"], 3)
 
     def test_unavailable_hardware_metrics_are_reported_as_none(self):
-        with patch.object(monitor.psutil, "disk_usage", side_effect=OSError("no drive")), \
-             patch.object(monitor.psutil, "net_io_counters", return_value=None), \
+        with patch.object(monitor.psutil, "disk_usage", side_effect=OSError("no drive")), \\
+             patch.object(monitor.psutil, "net_io_counters", return_value=None), \\
              patch.object(monitor.psutil, "sensors_battery", return_value=None):
             self.assertEqual(monitor._disk_snapshot(), {
                 "disk_percent": None, "disk_used_gb": None, "disk_total_gb": None
@@ -59,6 +59,7 @@ class SystemStatusTests(unittest.TestCase):
     @patch.object(monitor, "_get_cpu_temp", return_value=-1.0)
     @patch.object(monitor.psutil, "virtual_memory", return_value=SimpleNamespace(percent=20.0))
     @patch.object(monitor.psutil, "cpu_percent", return_value=5.0)
+    @patch.object(monitor.time, "monotonic", return_value=1000.0)
     def test_full_disk_alert_is_read_only(self, *_mocks):
         alert = monitor.SystemMonitor().check()
         self.assertIn("System drive is 97% full", alert)
