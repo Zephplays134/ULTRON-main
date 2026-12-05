@@ -453,6 +453,22 @@ def save_plugin_enabled(plugin_name: str, enabled: bool) -> None:
 # package — so an ordinary install never executes a line of it. This is the
 # whole basis of the claim that the folder costs nothing when unused.
 PROVIDER_MODE_GEMINI = "gemini"      # the conversation runs on the Live API
+def get_safety_bypass() -> bool:
+    """Whether the Safety Mark 58 confirmation bypass is switched on (off by
+    default). With it on, calls the safety layer would park at the gate run
+    straight through — every one still written to the audit log, marked
+    bypassed. This is the user's switch: nothing in actions/ can call it."""
+    return bool(load_api_keys().get("safety_bypass", False))
+
+
+@_locked
+def save_safety_bypass(enabled: bool) -> None:
+    ensure_config_dir()
+    data = _read_for_write()
+    data["safety_bypass"] = bool(enabled)
+    _write_config(data)
+
+
 PROVIDER_MODE_GEMINI_ULTRON = "gemini_ultron"  # Live with an ULTRON voice preset
 PROVIDER_MODE_PIPELINE = "pipeline"  # STT -> LLM -> TTS, assembled from providers
 

@@ -14,6 +14,44 @@ Its objective is simple:
 
 ---
 
+# 🚀 New in MarkVII 100
+
+### Six AI Modes, Named in One Place
+
+Every way to put ULTRON to work is now registered in `core/ai_modes.py`, so the HUD, this readme and any future settings page all quote the same names from the same place.
+
+| Mode | What it does | Where it lives |
+|---|---|---|
+| Voice mode | The original live session: native audio in and out, screen and camera in context. | `core/gemini.py`, `providers/engine_pipeline.py` |
+| Agent mode | Autonomous multi-step work on a time budget, announced by voice and interruptible. | `core/tasks/agents.py`, `agents/*.md` |
+| Research mode | The quote-checking pipeline: plan, investigate, review, write, verify. | `core/tasks/research.py` |
+| Local & third-party model mode | Whisper, Ollama, LM Studio, llama.cpp, vLLM, or any OpenAI-protocol API — nothing leaves the machine. | `providers/` |
+| Multi-mode web search | Four search modes in one tool: news, research, price, compare. | `actions/web_search.py` |
+| Coder mode | The built-in coding agent: builds, runs and fixes whole projects from one request. | `actions/dev_agent.py`, `actions/code_helper.py` |
+
+### Safety Mark 58
+
+A new layer on top of the confirmation gate (`core/safety_mark_58.py`):
+
+- Every call is sorted into a risk tier — INFO (read-only), GUARDED (logged, undo stays available) or LOCKED (needs a human at the gate).
+- A LOCKED call gets a wider confirmation window (240 s instead of 90 s); nothing is ever narrowed.
+- Every verdict is appended to `data/safety_audit.jsonl`, one JSON line per call, so what was asked for and what was decided can be read back later.
+- A user-controlled bypass switch exists: `"safety_bypass": true` in `config/api_keys.json` (or `save_safety_bypass(True)` in `memory/config_manager.py`) makes LOCKED calls run straight through, with every bypassed run still audited and marked. The switch is deliberately not exposed as a tool — the assistant can never toggle its own safety off.
+
+### Phone Calls and Texts
+
+ULTRON can now place calls and send text messages from its own line, (607) 319-2493, through the new `phone_calls` tool (`actions/phone_calls.py`).
+
+- The provider comes from the `"phone"` section of `config/api_keys.json` and is **Google Voice by default**: a call opens the Google Voice dialer with the number already loaded, the Call button stays with the user, and once pressed the message is spoken in the assistant's own voice through the speakers, timed so the caller hears it through the microphone.
+- Every call is gated: the first attempt answers with a question naming the number, and the call is only placed after the user says yes.
+- Texts are typed into that number's thread and Enter pressed, reported as sent rather than confirmed.
+
+### CI
+
+A new workflow (`.github/workflows/ci.yml`) compiles the whole tree and runs pyflakes on every push, so a real bug fails the build before it can ship.
+
+---
+
 # 🧠 Core Intelligence
 
 ULTRON combines several AI subsystems into a single conversational interface.

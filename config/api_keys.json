@@ -48,5 +48,12 @@
         "coding": "",
         "ultron_voice": "deep_vocal_metallic"
     },
-    "assistant_name": "ULTRON"
+    "assistant_name": "ULTRON",
+    "safety_bypass": false,
+    "phone": {
+        "provider": "google_voice",
+        "number": "+16073192493",
+        "voice_delay_seconds": 12,
+        "voice_repeats": 3
+    }
 }
