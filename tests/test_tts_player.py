@@ -10,7 +10,9 @@ _audio_stub.stop = Mock()
 _audio_stub.play = Mock()
 _audio_stub.wait = Mock()
 with patch.dict(sys.modules, {"sounddevice": _audio_stub}):
-    from core.tts import TTSPlayer
+    from core import tts as tts_module
+
+TTSPlayer = tts_module.TTSPlayer
 
 
 class FakeEngine:
@@ -69,7 +71,7 @@ class TTSPlayerTests(unittest.TestCase):
         player = TTSPlayer(engine)
         player._playing = True
 
-        with patch("core.tts.sd.stop") as stop_audio:
+        with patch.object(tts_module.sd, "stop") as stop_audio:
             player.stop()
 
         self.assertTrue(engine.stopped)
