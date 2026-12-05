@@ -1,5 +1,7 @@
 import json
+import os
 import re
+import time
 from datetime import datetime
 from threading import Lock
 from pathlib import Path
@@ -53,6 +55,35 @@ def _empty_memory() -> dict:
         "wishes":        {},
         "notes":         {},
     }
+
+def _write_memory(memory: dict) -> None:
+    """Atomically replace the memory store so readers never see half a JSON file.
+
+    The temporary file lives beside the target, keeping os.replace on the same
+    volume. If replacement fails, the previous memory file remains untouched.
+    Callers must hold _lock.
+    """
+    MEMORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = MEMORY_PATH.with_name(MEMORY_PATH.name + ".tmp")
+    try:
+        temporary.write_text(
+            json.dumps(memory, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        for attempt in range(10):
+            try:
+                os.replace(temporary, MEMORY_PATH)
+                return
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.05)
+    finally:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+
 
 def load_memory() -> dict:
     if not MEMORY_PATH.exists():
@@ -121,10 +152,7 @@ def save_memory(memory: dict) -> None:
     memory = _trim_to_limit(memory)
     MEMORY_PATH.parent.mkdir(parents=True, exist_ok=True)
     with _lock:
-        MEMORY_PATH.write_text(
-            json.dumps(memory, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        _write_memory(memory)
 
 
 def _truncate_value(val: str) -> str:
@@ -447,10 +475,7 @@ def save_session_summary(summary: str, language: str = "") -> None:
     memory["sessions"] = sessions[-_SESSION_MAX:]
     with _lock:
         MEMORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-        MEMORY_PATH.write_text(
-            json.dumps(memory, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        _write_memory(memory)
     print(f"[Memory] 📝 Session saved ({entry['date']}): {summary[:60]}…")
 
 
@@ -469,10 +494,7 @@ def pop_last_session() -> dict | None:
                 return None
             entry = sessions.pop()          # remove the last entry
             memory["sessions"] = sessions
-            MEMORY_PATH.write_text(
-                json.dumps(memory, indent=2, ensure_ascii=False),
-                encoding="utf-8",
-            )
+            _write_memory(memory)
             return entry
         except Exception as e:
             print(f"[Memory] ⚠️ pop_last_session error: {e}")
