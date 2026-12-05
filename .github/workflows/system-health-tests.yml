@@ -33,3 +33,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_subsystem_health.py" -v
       - name: Run atomic memory tests
         run: python -m unittest discover -s tests -p "test_memory_atomic.py" -v
+      - name: Run automation safety tests
+        run: python -m unittest discover -s tests -p "test_automation_safety_status.py" -v
