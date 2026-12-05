@@ -107,6 +107,17 @@ def collect_diagnostics() -> dict:
             f"{purpose} is available." if available else
             f"{purpose} package is not discoverable in this Python environment.")
 
+    # Include the major application subsystems in the same HUD report.
+    from core.subsystem_health import collect_subsystem_health
+
+    subsystem_report = collect_subsystem_health()
+    for item in subsystem_report["checks"]:
+        checks.append({
+            "status": item["status"],
+            "label": f"Subsystem: {item['name']}",
+            "detail": item["detail"],
+        })
+
     attention = sum(1 for item in checks if item["status"] in ("WARN", "CHECK"))
     unavailable = sum(1 for item in checks if item["status"] == "UNAVAILABLE")
     overall = "ATTENTION" if attention else ("PARTIAL" if unavailable else "HEALTHY")
