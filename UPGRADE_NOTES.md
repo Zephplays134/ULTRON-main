@@ -7,6 +7,7 @@ It does not replace the configured language model or install software on the hos
 
 - **System telemetry:** read-only disk capacity, cumulative network counters, battery status, and threshold monitoring alongside existing CPU/RAM/GPU/temperature readings.
 - **Performance Center:** a lightweight analysis engine and plugin identify the strongest measurable CPU, memory, disk, or thermal pressure, report available telemetry, and give prioritized recommendations.
+- **Coding Copilot — Code Pair Programmer:** a model-backed assistant for generating focused code, explaining supplied code, debugging, optimizing, writing tests, and reviewing snippets in a selected language/framework. It uses ULTRON’s configured model through `core.gemini`, bounds input size, treats pasted source as untrusted data, and displays proposals in the HUD. It never reads or writes project files and never executes supplied or generated code.
 - **Coding Assistant — Code Review:** an offline plugin reviews pasted source, reports line-numbered Python syntax errors, flags common maintainability issues and risky patterns, and provides a heuristic quality indicator. Python is parsed with the standard-library AST; source is never imported, evaluated, or run. Other languages receive text-level checks only.
 - **Diagnostics:** a plugin reports machine and Python-environment health without listing user files, process names, credentials, or conversation content.
 - **Subsystem readiness:** one report checks the AI, speech, memory, automation, desktop integration, recovery, and HUD modules.
@@ -22,6 +23,7 @@ From the repository root, in the same Python environment used by ULTRON:
 ```powershell
 python -m unittest discover -s tests -p "test_system_*.py" -v
 python -m unittest discover -s tests -p "test_code_review_engine.py" -v
+python -m unittest discover -s tests -p "test_code_pair_engine.py" -v
 python -m unittest discover -s tests -p "test_subsystem_health.py" -v
 python -m unittest discover -s tests -p "test_memory_atomic.py" -v
 python -m unittest discover -s tests -p "test_automation_safety_status.py" -v
