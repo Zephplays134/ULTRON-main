@@ -38,8 +38,8 @@ class SystemStatusTests(unittest.TestCase):
         self.assertEqual(status["process_count"], 3)
 
     def test_unavailable_hardware_metrics_are_reported_as_none(self):
-        with patch.object(monitor.psutil, "disk_usage", side_effect=OSError("no drive")), \\
-             patch.object(monitor.psutil, "net_io_counters", return_value=None), \\
+        with patch.object(monitor.psutil, "disk_usage", side_effect=OSError("no drive")), \
+             patch.object(monitor.psutil, "net_io_counters", return_value=None), \
              patch.object(monitor.psutil, "sensors_battery", return_value=None):
             self.assertEqual(monitor._disk_snapshot(), {
                 "disk_percent": None, "disk_used_gb": None, "disk_total_gb": None
