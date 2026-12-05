@@ -1,8 +1,16 @@
 """Regression tests for the thread-safe TTS player wrapper."""
+import sys
+import types
 import unittest
 from unittest.mock import Mock, patch
 
-from core.tts import TTSPlayer
+# The player wrapper is tested without a physical audio device or PortAudio.
+_audio_stub = types.ModuleType("sounddevice")
+_audio_stub.stop = Mock()
+_audio_stub.play = Mock()
+_audio_stub.wait = Mock()
+with patch.dict(sys.modules, {"sounddevice": _audio_stub}):
+    from core.tts import TTSPlayer
 
 
 class FakeEngine:
