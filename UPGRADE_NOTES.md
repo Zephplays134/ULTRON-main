@@ -1,0 +1,40 @@
+# ULTRON subsystem upgrade notes
+
+This branch contains a staged, reviewable system-health and reliability upgrade.
+It does not replace the configured language model or install software on the host.
+
+## Added and improved
+
+- **System telemetry:** read-only disk capacity, cumulative network counters, battery status, and threshold monitoring alongside existing CPU/RAM/GPU/temperature readings.
+- **Diagnostics:** a plugin reports machine and Python-environment health without listing user files, process names, credentials, or conversation content.
+- **Subsystem readiness:** one report checks the AI, speech, memory, automation, desktop integration, recovery, and HUD modules.
+- **Automation safety visibility:** a read-only plugin shows the pending confirmation title and a short list of reversible actions. It never confirms, cancels, runs, or undoes anything.
+- **Memory persistence:** long-term memory is written to a same-directory temporary file and atomically replaced, reducing the chance of a partial JSON store after an interrupted write.
+- **Voice playback:** playback state is lock-protected; UI callback failures are isolated so they cannot prevent playback cleanup.
+- **Cross-platform tests:** targeted regression tests run on Windows and Ubuntu with Python 3.11.
+
+## Run the checks
+
+From the repository root, in the same Python environment used by ULTRON:
+
+```powershell
+python -m unittest discover -s tests -p "test_system_*.py" -v
+python -m unittest discover -s tests -p "test_subsystem_health.py" -v
+python -m unittest discover -s tests -p "test_memory_atomic.py" -v
+python -m unittest discover -s tests -p "test_automation_safety_status.py" -v
+```
+
+The GitHub Actions workflow runs these targeted checks on Windows and Ubuntu. They do not need real API keys or a live audio device.
+
+## Safety boundaries
+
+- Diagnostics are read-only. They do not repair, optimize, install, delete, or change OS settings.
+- API keys and memory contents are not printed by health reports.
+- Irreversible operations remain behind the existing interface confirmation gate.
+- The automation safety plugin is informational only.
+- The upgrade is on `upgrade/windows-system-health-v1`; `main` is not changed.
+- Passing CI means the targeted checks pass in clean CI environments. It does not prove every optional hardware driver, provider, audio device, or desktop automation path works on every PC.
+
+## Before merging
+
+Review the branch diff, then run the app on the target Windows computer and verify its actual provider, microphone, speaker, GPU, and desktop-control configuration. Merge only after that manual acceptance test.
