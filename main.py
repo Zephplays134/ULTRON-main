@@ -758,7 +758,11 @@ class UltronLive:
         self._wake_enabled     = get_wake_word_enabled()
         self._awake            = not self._wake_enabled
         self._wake_detector: WakeWordDetector | None = None
-        self._wake_sleep_timeout = WAKE_SLEEP_TIMEOUT
+        try:
+            from actions.upgrades import wake_stamina_seconds
+            self._wake_sleep_timeout = wake_stamina_seconds(WAKE_SLEEP_TIMEOUT)
+        except Exception:
+            self._wake_sleep_timeout = WAKE_SLEEP_TIMEOUT
 
         # Restore the saved push-to-talk preference. Doing it here rather than
         # in __init__ means the hotkey thread only exists once there is a

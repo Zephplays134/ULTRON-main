@@ -68,6 +68,20 @@ def _routines() -> str | None:
         return None
 
 
+def _news(headlines: int) -> str | None:
+    """BRIEFING+ levels pull headlines through the web_search tool's news
+    mode, one headline per bought level. No level, no news section."""
+    if headlines <= 0:
+        return None
+    try:
+        from actions.web_search import web_search
+        raw = web_search({"query": "top news headlines today", "mode": "news"})
+        lines = [ln.strip().lstrip("-• ") for ln in raw.splitlines() if ln.strip()]
+        return "\n".join(f"• {ln}" for ln in lines[:headlines]) or None
+    except Exception:
+        return None
+
+
 def briefing(parameters=None, player=None, session_memory=None) -> str:
     params = dict(parameters or {})
     city = str(params.get("city") or "").strip()
@@ -83,6 +97,14 @@ def briefing(parameters=None, player=None, session_memory=None) -> str:
     routines_block = _routines()
     if routines_block:
         sections.append(f"Routines —\n{routines_block}")
+
+    try:
+        from actions.upgrades import level as upgrade_level
+        news = _news(upgrade_level("briefing"))
+        if news:
+            sections.append(f"News —\n{news}")
+    except Exception:
+        pass
 
     return (
         "Briefing compiled. Narrate it in your own voice — lead with anything "

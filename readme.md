@@ -14,6 +14,20 @@ Its objective is simple:
 
 ---
 
+# 🚀 New in R4
+
+The upgrades system, reworked from the ground up for a desktop assistant. One tool, `actions/upgrades.py`, runs the whole loop: earn coins for work actually finished (capped at 50 a call, reason on record), claim a once-a-day bonus, and spend them on three upgrades that each change something real:
+
+| Upgrade | What it does | Cost per level |
+|---|---|---|
+| BRIEFING+ | Adds top news headlines to the briefing, one per level. | 60 / 120 / 180 |
+| WAKE STAMINA | +60s awake window before auto-sleep, per level; kicks in on next start. | 40 / 80 / 120 |
+| COIN ENGINE | +25% coins from every earn, per level; instant. | 50 / 100 / 150 |
+
+XP ranks climb from Cadet to Legend, state lives in `data/upgrades.json`, WAKE STAMINA is read by main.py at startup, and BRIEFING+ is read live by the briefing tool. The shop shows every level, cost and effect up front — nothing hidden.
+
+---
+
 # 🚀 New in R3
 
 Three add-ons land on top of the R2 revamp:
